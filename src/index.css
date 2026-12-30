@@ -1,0 +1,63 @@
+@import 'tailwindcss';
+@import '@fontsource/barlow/latin-400.css';
+@import '@fontsource/barlow/latin-500.css';
+@import '@fontsource/barlow/latin-600.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
+@import '@fontsource/barlow-condensed/latin-700.css';
+@import '@fontsource/barlow-condensed/latin-600-italic.css';
+@import '@fontsource/barlow-condensed/latin-700-italic.css';
+@import '@fontsource/marcellus/latin-400.css';
+
+@theme {
+  --font-sans: 'Barlow', 'Segoe UI', sans-serif;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --color-paper: #fffaf2;
+  --color-sand: #f5ecdd;
+  --color-line: #e4d8c4;
+  --color-ink: #1b2436;
+  --color-muted: #555f70;
+  --color-blue: #0b5cad;
+  --color-blue-deep: #084886;
+  --color-blue-soft: #e7f0fa;
+  --color-green: #0f6f3e;
+  --color-green-soft: #e4f4ea;
+  --color-red: #b3222d;
+  --color-red-soft: #fcebea;
+  --color-gold: #f6b52c;
+  --color-gold-soft: #fff1cf;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 17px;
+  scroll-padding-top: 6.5rem;
+}
+:focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 2px;
+}
+h2:focus {
+  outline: none;
+}
+button:not(:disabled), label[data-button] {
+  cursor: pointer;
+}
+dialog::backdrop {
+  background: rgb(27 36 54 / 0.72);
+}
+.checker {
+  background: repeating-conic-gradient(#e6e6e6 0 25%, #fff 0 50%) 0 0 / 22px 22px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media print {
+  body > *:not(.print-sheet) {
+    display: none !important;
+  }
+}
