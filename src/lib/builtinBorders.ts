@@ -1,3 +1,4 @@
+import familyArt from '../assets/family-strip.png'
 import stripArt from '../assets/fun-run-strip.png'
 import { borderText, event } from './event'
 import { FORMATS, type Format } from './formats'
@@ -47,6 +48,14 @@ const TITLE_BOTTOM: Record<FormatId, Rect[]> = {
   'single-p': up(TITLE_TOP['single-p'], 255),
   'triple-p': up(TITLE_TOP['triple-p'], 255),
 }
+/** A shorter title above, and room for the family silhouette and motto below. */
+const FAMILY: Record<FormatId, Rect[]> = {
+  ...TITLE_TOP,
+  strip: [r(45, 316, 510, 325), r(45, 667, 510, 325), r(45, 1018, 510, 325)],
+  'single-p': [r(75, 285, 1050, 1225)],
+  'triple-p': [r(75, 285, 1050, 660), r(75, 973, 511, 537), r(614, 973, 511, 537)],
+}
+const FAMILY_ART_STRIP = [r(36, 404, 525, 306), r(36, 732, 525, 300), r(36, 1054, 525, 305)]
 const ART_STRIP = [r(45, 303, 510, 348), r(45, 677, 510, 340), r(45, 1043, 510, 341)]
 
 const isWide = (f: Format) => f.w > f.h
@@ -325,10 +334,11 @@ const vertical = (c: C, y0: number, y1: number, a: string, b: string) => {
  * The event logo, drawn in its own units and then scaled into the box.
  * wide puts everything on one line for landscape prints.
  */
-function logo(c: C, box: Rect, o: { wide?: boolean; dark?: boolean; date?: boolean } = {}) {
+function logo(c: C, box: Rect, o: { wide?: boolean; dark?: boolean; date?: boolean; familyOnly?: boolean; tagline?: boolean } = {}) {
   const t = borderText
   const family = t.family.toUpperCase()
   const [first, second] = [t.first.toUpperCase(), t.second.toUpperCase()]
+  if (o.familyOnly) return familyLogo(c, box, o)
   const slab = font(150, SLAB)
   const sport = (px: number) => font(px, SPORT, 'italic 900')
   const big = o.wide ? 205 : 250
@@ -398,6 +408,189 @@ function logo(c: C, box: Rect, o: { wide?: boolean; dark?: boolean; date?: boole
   }
   if (o.date && lines) line(c, lines, 0, y + (o.wide ? 50 : 54), 42, w * 0.98, o.dark ? CREAM : NAVY)
   c.restore()
+}
+
+/** The logo without the event name: family, banner and tagline. */
+function familyLogo(c: C, box: Rect, o: { dark?: boolean; date?: boolean; tagline?: boolean }) {
+  const t = borderText
+  const family = t.family.toUpperCase()
+  const lines = [event.dateText, event.place].filter(Boolean).join('  \u00b7  ')
+  const tagline = o.tagline !== false
+  c.font = font(170, SLAB)
+  c.letterSpacing = '0px'
+  const textW = c.measureText(family).width
+  const w = textW + 130
+  const h = 322 + (tagline ? 86 : 0) + (o.date && lines ? 60 : 0)
+  const k = Math.min(box.w / w, box.h / h)
+  c.save()
+  c.translate(box.x + box.w / 2, box.y + (box.h - h * k) / 2)
+  c.scale(k, k)
+  line(c, t.the.toUpperCase(), 0, 50, 56, 400, o.dark ? CREAM : NAVY)
+  c.strokeStyle = GOLD
+  c.lineWidth = 4
+  for (const s of [-1, 1]) {
+    c.beginPath()
+    c.moveTo(s * 100, 32)
+    c.lineTo(s * 230, 32)
+    c.stroke()
+  }
+  c.font = font(170, SLAB)
+  c.textAlign = 'left'
+  outlined(c, family, -textW / 2, 212, o.dark ? vertical(c, 90, 212, '#ffffff', '#ffe9b0') : vertical(c, 90, 212, '#173a86', '#081a45'), 12, o.dark ? '#071538' : CREAM)
+  banner(c, 0, 240, textW * 0.94, 72, t.banner.toUpperCase())
+  let y = 322
+  if (tagline) {
+    y += 78
+    line(c, t.tagline, 0, y - 4, 70, w * 0.84, o.dark ? '#ffe39a' : NAVY, (px) => font(px, SCRIPT))
+  }
+  if (o.date && lines) line(c, lines, 0, y + 54, 40, w, o.dark ? CREAM : NAVY)
+  c.restore()
+}
+
+interface GroundStyle {
+  people: string
+  band: string
+  below: string
+  dark?: boolean
+}
+
+/** Curved ribbon with the family motto, standing in for the ground under the silhouettes. */
+function mottoBand(c: C, f: Format, crest: number, thick: number, style: GroundStyle) {
+  const R0 = f.w * 1.9
+  const cx = f.w / 2
+  const cy = crest + R0
+  const circle = (radius: number) => {
+    c.beginPath()
+    c.arc(cx, cy, radius, Math.PI * 1.3, Math.PI * 1.7)
+  }
+  circle(R0)
+  c.lineTo(f.w + 50, f.h + 50)
+  c.lineTo(-50, f.h + 50)
+  c.fillStyle = style.below
+  c.fill()
+  circle(R0 - thick / 2)
+  c.strokeStyle = style.band
+  c.lineWidth = thick
+  c.stroke()
+  c.strokeStyle = gold(c, 0, 0, f.w, 0)
+  c.lineWidth = thick * 0.14
+  for (const edge of [0, thick]) {
+    circle(R0 - edge)
+    c.stroke()
+  }
+
+  const text = borderText.motto.map((m) => m.toUpperCase())
+  const radius = R0 - thick * 0.67
+  let px = thick * 0.46
+  const starW = () => px * 2.1
+  const width = () => {
+    c.font = TEXT_FONT(px)
+    return text.reduce((n, m) => n + c.measureText(m).width, 0) + starW() * (text.length - 1)
+  }
+  px *= Math.min(1, (f.w * 0.92) / width())
+  let at = -width() / 2
+  c.textAlign = 'center'
+  c.textBaseline = 'alphabetic'
+  const place = (advance: number, draw: () => void) => {
+    c.save()
+    c.translate(cx, cy)
+    c.rotate((at + advance / 2) / radius)
+    c.translate(0, -radius)
+    draw()
+    c.restore()
+    at += advance
+  }
+  text.forEach((m, i) => {
+    if (i) place(starW(), () => star(c, 0, -px * 0.36, px * 0.55))
+    for (const letter of m) {
+      c.font = TEXT_FONT(px)
+      place(c.measureText(letter).width, () => {
+        c.fillStyle = CREAM
+        c.fillText(letter, 0, 0)
+      })
+    }
+  })
+}
+
+function people(c: C, x: number, ground: number, height: number, color: string) {
+  runners(c, 'family', x, ground, height, color)
+}
+
+/** Family silhouette, motto and date for the family designs. */
+function familyFooter(c: C, f: Format, list: Rect[], style: GroundStyle) {
+  const lines = [event.dateText, event.place].filter(Boolean)
+  if (isWide(f)) {
+    const top = bottomOf(list) + 11
+    for (const x of [235, f.w - 235]) people(c, x, f.h - 8, 158, style.people)
+    c.fillStyle = style.below
+    c.fillRect(0, f.h - 24, f.w, 24)
+    c.fillStyle = gold(c, 0, 0, f.w, 0)
+    c.fillRect(0, f.h - 30, f.w, 9)
+    logo(c, { x: 450, y: top + 4, w: f.w - 900, h: f.h - top - 40 }, { dark: style.dark, date: true, familyOnly: true, tagline: false })
+    return
+  }
+  const strip = f.id === 'strip'
+  const crest = f.h - (strip ? 184 : 170)
+  const tall = strip ? 196 : 118
+  if (!strip) for (const x of [215, f.w - 215]) people(c, x, crest + 62, tall * 0.94, style.people)
+  people(c, f.w / 2, crest + tall * 0.13, tall, style.people)
+  mottoBand(c, f, crest, strip ? 62 : 56, style)
+  const sizes = strip ? [29, 22] : [32, 25]
+  const base = strip ? [f.h - 66, f.h - 32] : [f.h - 58, f.h - 26]
+  lines.forEach((text, i) => line(c, text, f.w / 2, base[i], sizes[i], f.w * 0.93, i ? '#ffe39a' : CREAM))
+}
+
+const familyBox = (f: Format): Rect => (f.id === 'strip' ? { x: 40, y: 16, w: 520, h: 280 } : { x: 190, y: 12, w: 820, h: 256 })
+
+function firework(c: C, x: number, y: number, size: number, color: string, seed: number) {
+  const rand = random(seed)
+  c.lineCap = 'round'
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * Math.PI * 2 + rand() * 0.1
+    const reach = size * (0.72 + rand() * 0.28)
+    const g = c.createLinearGradient(x, y, x + Math.cos(a) * reach, y + Math.sin(a) * reach)
+    g.addColorStop(0, `${color}00`)
+    g.addColorStop(0.5, color)
+    g.addColorStop(1, '#fff3c4')
+    c.strokeStyle = g
+    c.lineWidth = size * 0.022
+    c.beginPath()
+    c.moveTo(x + Math.cos(a) * size * 0.16, y + Math.sin(a) * size * 0.16)
+    c.lineTo(x + Math.cos(a) * reach, y + Math.sin(a) * reach)
+    c.stroke()
+    c.beginPath()
+    c.arc(x + Math.cos(a) * reach, y + Math.sin(a) * reach, size * 0.025, 0, 7)
+    c.fillStyle = '#fff3c4'
+    c.fill()
+  }
+  c.lineCap = 'butt'
+}
+
+/** A string of cut-paper fiesta flags. */
+function flags(c: C, x0: number, y0: number, x1: number, y1: number, sag: number, n: number, colors: string[]) {
+  const point = (t: number) => ({ x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * sag })
+  c.strokeStyle = NAVY
+  c.lineWidth = 4
+  c.beginPath()
+  for (let i = 0; i <= 40; i++) c.lineTo(point(i / 40).x, point(i / 40).y)
+  c.stroke()
+  for (let i = 0; i < n; i++) {
+    const a = point((i + 0.08) / n)
+    const b = point((i + 0.92) / n)
+    const w = Math.hypot(b.x - a.x, b.y - a.y)
+    c.save()
+    c.translate(a.x, a.y)
+    c.rotate(Math.atan2(b.y - a.y, b.x - a.x))
+    c.fillStyle = colors[i % colors.length]
+    c.beginPath()
+    c.moveTo(0, 0)
+    c.lineTo(w, 0)
+    c.lineTo(w, w * 1.25)
+    c.lineTo(w / 2, w * 0.92)
+    c.lineTo(0, w * 1.25)
+    c.fill()
+    c.restore()
+  }
 }
 
 function wrap(text: string, count: number): string[] {
@@ -697,6 +890,167 @@ export const BUILTINS: BuiltinDesign[] = [
       c.restore()
       frames(c, list, NAVY)
       titleBelow(c, f, list)
+    },
+  },
+  {
+    id: 'family',
+    name: 'Celebration of Generations',
+    openings: (f) => (f.id === 'strip' ? FAMILY_ART_STRIP : FAMILY[f.id]),
+    // The family's second artwork, already 2x6 in. Only the date and place are added.
+    art: {
+      strip: {
+        url: familyArt,
+        over(c) {
+          if (event.dateText) line(c, event.dateText, 300, 1754, 21, 300, CREAM)
+          if (event.place) line(c, event.place, 300, 1779, 19, 540, '#ffe39a')
+        },
+      },
+    },
+    back(c, f) {
+      const list = this.openings(f)
+      const wide = isWide(f)
+      const sky = c.createLinearGradient(0, 0, 0, f.h * (wide ? 0.6 : 0.28))
+      sky.addColorStop(0, '#1f7ae6')
+      sky.addColorStop(0.5, '#b4dcfb')
+      sky.addColorStop(1, '#fffcf2')
+      c.fillStyle = sky
+      c.fillRect(0, 0, f.w, f.h)
+      rays(c, f, f.w / 2, wide ? f.h * 0.4 : 150, 'rgba(255,255,255,.36)')
+      if (!wide) {
+        const glow = c.createRadialGradient(f.w / 2, 140, 60, f.w / 2, 140, f.w * 0.5)
+        glow.addColorStop(0, '#fffcf2')
+        glow.addColorStop(0.6, 'rgba(255,252,242,.8)')
+        glow.addColorStop(1, 'rgba(255,252,242,0)')
+        c.fillStyle = glow
+        c.fillRect(0, 0, f.w, 660)
+      }
+      const s = wide ? 0.8 : 1
+      for (const side of ['left', 'right'] as const) {
+        ribbons(c, f, side, f.h * 0.08, 210 * s, f.h * 0.1, f.h * 0.09)
+        ribbons(c, f, side, f.h * 0.38, 150 * s, f.h * 0.14, f.h * 0.12)
+        ribbons(c, f, side, f.h * (wide ? 0.6 : 0.7), 270 * s, f.h * 0.13, f.h * 0.14)
+      }
+      confetti(c, f, 90, 31, [BLUE, RED, GOLD, '#d9702a'], 0, bottomOf(list) - 30)
+      frames(c, list, '#f7b500')
+      if (!wide) {
+        logo(c, familyBox(f), { familyOnly: true })
+        for (const x of [112, f.w - 112]) laurels(c, x, 142, 68, 40, 7)
+      }
+      familyFooter(c, f, list, { people: NAVY, band: '#12327a', below: NAVY })
+    },
+  },
+  {
+    id: 'sunset',
+    name: 'Golden Generations',
+    openings: (f) => FAMILY[f.id],
+    back(c, f) {
+      const list = this.openings(f)
+      const g = c.createLinearGradient(0, 0, 0, f.h)
+      ;['#5b1230', '#a32a35', '#e2662c', '#f9b233', '#ffe08a'].forEach((color, i) => g.addColorStop(i / 4, color))
+      c.fillStyle = g
+      c.fillRect(0, 0, f.w, f.h)
+      const y = f.h - (isWide(f) ? 60 : 200)
+      rays(c, f, f.w / 2, y, 'rgba(255,236,170,.17)', 44)
+      // Setting sun behind the family.
+      const size = isWide(f) ? 560 : f.id === 'strip' ? 250 : 420
+      const sun = c.createRadialGradient(f.w / 2, y, size * 0.2, f.w / 2, y, size)
+      sun.addColorStop(0, '#fffbe6')
+      sun.addColorStop(0.55, 'rgba(255,240,180,.9)')
+      sun.addColorStop(1, 'rgba(255,220,120,0)')
+      c.fillStyle = sun
+      c.fillRect(0, y - size, f.w, size * 2)
+      frames(c, list)
+      if (!isWide(f)) logo(c, familyBox(f), { familyOnly: true, dark: true })
+      familyFooter(c, f, list, { people: '#4a0f28', band: '#7a1a33', below: '#3a0b20' })
+    },
+  },
+  {
+    id: 'fireworks',
+    name: 'Legacy Fireworks',
+    openings: (f) => FAMILY[f.id],
+    back(c, f) {
+      const list = this.openings(f)
+      c.fillStyle = vertical(c, 0, f.h, '#0a1238', '#27317c')
+      c.fillRect(0, 0, f.w, f.h)
+      const rand = random(17)
+      for (let i = 0; i < 260; i++) {
+        c.fillStyle = `rgba(255,255,255,${0.25 + rand() * 0.6})`
+        c.beginPath()
+        c.arc(rand() * f.w, rand() * f.h, 1 + rand() * 2.2, 0, 7)
+        c.fill()
+      }
+      const colors = ['#4f9dff', '#ffc93d', '#ff5661', '#3fd07f']
+      const spots = isWide(f)
+        ? [[0.02, 0.1], [0.98, 0.14], [0.03, 0.5], [0.975, 0.55], [0.02, 0.84], [0.98, 0.86], [0.3, 0.01], [0.7, 0.01]]
+        : [[0.07, 0.06], [0.93, 0.07], [0.02, 0.27], [0.985, 0.36], [0.015, 0.52], [0.985, 0.62], [0.03, 0.76], [0.1, 0.85], [0.9, 0.86]]
+      const big = f.id === 'strip' ? 82 : 135
+      spots.forEach(([x, y], i) => firework(c, x * f.w, y * f.h, big * (i % 3 ? 0.85 : 1.1), colors[i % 4], 40 + i))
+      frames(c, list)
+      if (!isWide(f)) logo(c, familyBox(f), { familyOnly: true, dark: true })
+      familyFooter(c, f, list, { people: '#ffd76a', band: '#8f1c2c', below: '#060b26', dark: true })
+    },
+  },
+  {
+    id: 'fiesta',
+    name: 'Family Fiesta',
+    openings: (f) => FAMILY[f.id],
+    back(c, f) {
+      const list = this.openings(f)
+      c.fillStyle = vertical(c, 0, f.h, '#8fdcf0', '#fff3cf')
+      c.fillRect(0, 0, f.w, f.h)
+      rays(c, f, f.w / 2, f.h * 0.5, 'rgba(255,255,255,.32)', 40)
+      const colors = [RED, '#f7b500', BLUE, '#ee6fa0', '#1c9a55', '#f0802a']
+      const strip = f.id === 'strip'
+      const rows = isWide(f) ? 4 : strip ? 5 : 5
+      // Flags hang down both sides, behind the photos.
+      for (let i = 0; i < rows; i++) {
+        const y = (isWide(f) ? 0.04 : 0.2) * f.h + (i * f.h * (isWide(f) ? 0.78 : 0.66)) / rows
+        flags(c, -20, y, f.w + 20, y, strip ? 34 : 60, strip ? 11 : isWide(f) ? 30 : 20, colors)
+      }
+      if (!isWide(f)) {
+        flags(c, -10, 0, f.w * (strip ? 0.34 : 0.2), -30, strip ? 60 : 70, 5, colors)
+        flags(c, f.w * (strip ? 0.66 : 0.8), -30, f.w + 10, 0, strip ? 60 : 70, 5, colors)
+      }
+      frames(c, list, '#ffffff')
+      if (!isWide(f)) logo(c, familyBox(f), { familyOnly: true })
+      familyFooter(c, f, list, { people: NAVY, band: '#c81f3a', below: '#0f6a6e' })
+    },
+  },
+  {
+    id: 'laurel',
+    name: 'Laurel Classic',
+    openings: (f) => TITLE_BOTTOM[f.id],
+    back(c, f) {
+      const list = this.openings(f)
+      c.fillStyle = '#0f4a33'
+      c.fillRect(0, 0, f.w, f.h)
+      const inset = f.id === 'strip' ? 14 : 24
+      c.fillStyle = '#fffaf0'
+      c.fillRect(inset, inset, f.w - inset * 2, f.h - inset * 2)
+      c.strokeStyle = gold(c, 0, 0, f.w, f.h)
+      c.lineWidth = 5
+      c.strokeRect(inset + 9, inset + 9, f.w - inset * 2 - 18, f.h - inset * 2 - 18)
+      frames(c, list, '#0f4a33')
+      const top = bottomOf(list) + 11
+      if (isWide(f)) {
+        for (const x of [270, f.w - 270]) {
+          laurels(c, x, f.h - 122, 62, 34, 7)
+          star(c, x, f.h - 122, 34)
+        }
+        logo(c, { x: 400, y: top + 4, w: f.w - 800, h: f.h - top - 46 }, { familyOnly: true, tagline: false, date: true })
+      } else if (f.id === 'strip') {
+        logo(c, { x: 44, y: top + 14, w: 512, h: 270 }, { familyOnly: true })
+        medal(c, f.w / 2, f.h - 222, 108)
+        if (event.place) line(c, event.place, f.w / 2, f.h - 36, 22, f.w - 80, NAVY)
+      } else {
+        for (const x of [142, f.w - 142]) {
+          laurels(c, x, top + 190, 78, 44, 8)
+          star(c, x, top + 190, 44)
+        }
+        logo(c, { x: 250, y: top + 22, w: f.w - 500, h: 250 }, { familyOnly: true })
+        if (event.dateText) line(c, event.dateText, f.w / 2, f.h - 102, 40, 900, NAVY)
+        if (event.place) line(c, event.place, f.w / 2, f.h - 58, 29, 1000, NAVY)
+      }
     },
   },
 ]

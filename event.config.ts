@@ -20,6 +20,8 @@ export const eventConfig = {
     second: 'Run',
     banner: 'Celebration of Generations',
     tagline: 'One Family. One Legacy. One Victory.',
+    /** Shown on the ribbon under the family silhouette. */
+    motto: ['United by Love', 'Connected by Legacy', 'Stronger Together'],
   },
 
   /** The five color stripes at the top of the page. */
