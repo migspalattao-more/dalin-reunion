@@ -21,7 +21,7 @@ async function saved(p, action) {
   const [d] = await Promise.all([p.waitForEvent('download', { timeout: 30000 }), action()])
   return { name: d.suggestedFilename(), data: await readFile(await d.path()) }
 }
-async function choose(p, layout, border = 'Gold Medal', size) {
+async function choose(p, layout, border = 'Champions Night', size) {
   await btn(p, 'Continue to Select Layout').click()
   await card(p, layout).click()
   if (size) await p.locator('label', { hasText: size }).last().click()
@@ -52,8 +52,8 @@ const tests = {
     await p.getByText('1 photo could not be opened').waitFor()
     assert.equal(await btn(p, /^Generate All/).count(), 0)
     await p.getByText('Before you can generate').waitFor()
-    // Track Day has nothing hanging over the photo, so the circle can be measured cleanly.
-    await (await choose(p, 'Single Photo', 'Track Day'))()
+    // On the Track has nothing hanging over the photo, so the circle can be measured cleanly.
+    await (await choose(p, 'Single Photo', 'On the Track'))()
     await p.getByText('6 of 7 photos used, 1 could not be opened, 2 files skipped').waitFor()
 
     const one = await saved(p, () => btn(p, 'Download design 1').click())
@@ -79,7 +79,7 @@ const tests = {
       assert.equal(i.dpi, 300)
       const portrait = i.w === 1200
       assert.deepEqual([i.w, i.h], portrait ? [1200, 1800] : [1800, 1200])
-      const c = await circle(p, f.data, portrait ? { x: 80, y: 80, w: 1040, h: 1440 } : { x: 110, y: 70, w: 1580, h: 930 })
+      const c = await circle(p, f.data, portrait ? { x: 75, y: 330, w: 1050, h: 1285 } : { x: 90, y: 60, w: 1620, h: 905 })
       assert.ok(c.w > 200 && Math.abs(c.w - c.h) <= 2, `not stretched: ${JSON.stringify(c)}`)
     }
     await card(p, 'Same as original').click()
@@ -92,7 +92,7 @@ const tests = {
 
   async 'groups, leftovers, swaps, out of date and new batch'(p) {
     await add(p, await photos(p, [...jpgs(7), { name: 'z.png', w: 600, h: 600 }]))
-    const go = await choose(p, '3-Photo Layout', 'Track Day', '6×4 in')
+    const go = await choose(p, '3-Photo Layout', 'On the Track', '6×4 in')
     await p.getByText('2 photos are left over').waitFor()
     assert.ok(await btn(p, 'Continue to Upload Border').isDisabled())
     await card(p, 'Make Single Photo designs').click()
@@ -149,7 +149,7 @@ const tests = {
     await btn(p, 'Continue to Select Layout').click()
     assert.ok(await p.locator('input[name=layout][value=triple]').isChecked(), 'layout is kept')
     await btn(p, 'Continue to Upload Border').click()
-    assert.ok(await p.locator('input[value=track]').isChecked(), 'border is kept')
+    assert.ok(await p.locator('input[value=stadium]').isChecked(), 'border is kept')
     await btn(p, 'Continue to Generate Photos').click()
     await btn(p, 'Generate All (1)').click()
     await btn(p, 'Continue to Download / Share').waitFor()
@@ -157,7 +157,7 @@ const tests = {
 
   async 'the adjust screen matches the exported file'(p) {
     await add(p, await photos(p, [{ name: 'a.JPG', w: 1500, h: 1000 }]))
-    await (await choose(p, 'Single Photo', 'Opening Ceremony'))()
+    await (await choose(p, 'Single Photo', 'Victory Ribbons'))()
     await btn(p, 'Enlarge design 1').click()
     await btn(p, 'Move, zoom or swap photos').click()
     const canvas = p.getByRole('application')
@@ -268,7 +268,7 @@ const tests = {
     await rm(join(dir, 'P20.JPG'))
     await card(p, 'Single Photo').click()
     await btn(p, 'Continue to Upload Border').click()
-    await card(p, 'Gold Medal').click()
+    await card(p, 'Champions Night').click()
     await btn(p, 'Continue to Generate Photos').click()
     await btn(p, 'Generate All (24)').click()
     await btn(p, 'Cancel').click()

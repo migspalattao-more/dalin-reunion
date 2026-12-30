@@ -1,5 +1,5 @@
 import { borderIssues, detectOpenings, fitBorder, type BorderIssue } from './borderDetect'
-import { cutOpenings, drawBuiltin } from './builtinBorders'
+import { builtinOpenings, cutOpenings, drawBuiltin } from './builtinBorders'
 import { event, eventLine } from './event'
 import { FORMATS } from './formats'
 import type { BorderRef, FormatId, Rect } from './types'
@@ -39,7 +39,7 @@ export function getAsset(ref: BorderRef, formatId: FormatId, customs: Record<str
       const custom = ref.type === 'custom' ? customs[ref.id] : undefined
       if (ref.type === 'custom' && !custom) throw new Error('This border is no longer saved on this laptop')
       const blob = custom ? custom.blob : await toPng(await drawBuiltin((ref as { design: string }).design, formatId))
-      return { key, blob, bitmap: await createImageBitmap(blob), openings: custom ? custom.openings : FORMATS[formatId].openings }
+      return { key, blob, bitmap: await createImageBitmap(blob), openings: custom ? custom.openings : builtinOpenings((ref as { design: string }).design, formatId) }
     })()
     asset.catch(() => assets.delete(key))
     assets.set(key, asset)

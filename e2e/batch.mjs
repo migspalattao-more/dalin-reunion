@@ -47,7 +47,7 @@ for (const n of counts.length ? counts.map(Number) : [1, 3, 4, 50, 200]) {
     await page.locator('label', { hasText: layout }).first().click()
     if (layout !== 'Single Photo' && n % 3) await page.locator('label', { hasText: 'Repeat a photo' }).click()
     await button('Continue to Upload Border').click()
-    for (const c of await page.locator('label', { hasText: 'Opening Ceremony' }).all()) await c.click()
+    for (const c of await page.locator('label', { hasText: 'Victory Ribbons' }).all()) await c.click()
     await button('Continue to Generate Photos').click()
     lap()
     await button(/^Generate All/).click()

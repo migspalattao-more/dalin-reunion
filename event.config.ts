@@ -12,16 +12,22 @@ export const eventConfig = {
   /** For example 'Tagaytay City'. Leave as '' to print no place. */
   place: 'Dalin Residence, Ugad, Cabagan, Isabela',
 
-  /** Colors used by the built-in borders. */
+  /** The logo printed on the built-in borders. */
+  borderText: {
+    the: 'The',
+    family: 'Dalin Family',
+    first: 'Fun',
+    second: 'Run',
+    banner: 'Celebration of Generations',
+    tagline: 'One Family. One Legacy. One Victory.',
+  },
+
+  /** The five color stripes at the top of the page. */
   colors: {
     blue: '#0b5cad',
     yellow: '#f6b52c',
     black: '#1b2436',
     green: '#128048',
     red: '#d3303b',
-    navy: '#10203f',
-    gold: '#e2b254',
-    cream: '#fffaf0',
-    track: '#b8402a',
   },
 }

@@ -1,5 +1,6 @@
 import { makeZip } from 'client-zip'
 import { adjustBorder, assetByKey, dbAll, dbDelete, getAsset, importBorder } from './lib/borderStore'
+import { BUILTINS } from './lib/builtinBorders'
 import { CENTER } from './lib/cover'
 import { createDriveApi, SignInNeeded, type DriveFolder } from './lib/driveApi'
 import { event, eventKey } from './lib/event'
@@ -118,7 +119,7 @@ export async function restoreBorders() {
   const customs = Object.fromEntries((await dbAll()).map((b) => [b.id, b]))
   set((s) => ({
     customs,
-    borders: Object.fromEntries(Object.entries(s.borders).filter(([, r]) => r.type === 'builtin' || customs[r.id])),
+    borders: Object.fromEntries(Object.entries(s.borders).filter(([, r]) => r.type === 'builtin' ? BUILTINS.some((b) => b.id === r.design) : customs[r.id])),
   }))
 }
 

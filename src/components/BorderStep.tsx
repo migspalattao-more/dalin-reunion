@@ -109,7 +109,7 @@ function FormatBorders({ formatId, designs, others }: { formatId: FormatId; desi
             Use the matching {BUILTINS.find((b) => b.id === matching.design)?.name} border
           </Button>
         )}
-        <fieldset className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <fieldset className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
           <legend className="sr-only">Border for {f.label}</legend>
           {BUILTINS.map((b) => <BuiltinCard key={b.id} design={b} formatId={formatId} current={using} />)}
           {custom && (

@@ -18,7 +18,7 @@ Open http://localhost:4173. While you are changing things, use `npm run dev` ins
 
 ### Change the event details
 
-Edit `event.config.ts`: title, date, place and border colors. Then run `npm run build` again. An empty date or place is simply not printed. With no date set, ZIP files use today's date.
+Edit `event.config.ts`: title, date, place and the logo wording on the borders. Then run `npm run build` again. An empty date or place is simply not printed. With no date set, ZIP files use today's date.
 
 ## Put it online for free (HTTPS)
 
